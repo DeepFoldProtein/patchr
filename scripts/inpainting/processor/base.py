@@ -779,7 +779,8 @@ class StructureProcessor(
                         continue
                     chain_modifications = [m for m in chain_modifications if m['position'] != _pos]
                     chain_modifications.append({'position': _pos, 'ccd': str(_um['ccd']).upper(),
-                                                'parent': None, 'parent_one': None})
+                                                'parent': None, 'parent_one': None,
+                                                'user_requested': True})
                     info(f"--modification: chain {author_chain_id} seq_id {_seqid} "
                          f"-> sequence position {_pos} -> {str(_um['ccd']).upper()}")
                 positions_added = {m['position'] for m in chain_modifications}
@@ -790,8 +791,13 @@ class StructureProcessor(
             # while C/D are plain LYS), drop it — otherwise boltz builds the modified residue and
             # generates its extra atoms (the carboxyl), which are absent from this copy's template
             # and collapse. Unresolved positions (no atoms) keep the modification so they inpaint
-            # as the right residue type.
+            # as the right residue type. A modification the user asked for with --modification
+            # is exempt: installing a PTM on a residue the deposit resolves as its plain parent
+            # is the point of the option, so the shared atoms stay fixed by the template and the
+            # extra ones (phosphate, methyls) are inpainted.
             def _keep_mod(_m):
+                if _m.get('user_requested'):
+                    return True
                 _act = seq_pos_to_monomer.get(_m['position'])
                 if _act is None or _act == _m['ccd']:
                     return True
