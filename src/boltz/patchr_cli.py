@@ -810,6 +810,9 @@ def _predict_boltz(
         model_module.eval()
 
         trainer.predict(model_module, datamodule=data_module, return_predictions=False)
+        # With several devices each rank returns when its own share is done.
+        # Wait here until all of them are, so that what follows sees every output.
+        trainer.strategy.barrier()
 
     click.echo(f"Results saved to {results_dir}")
 
