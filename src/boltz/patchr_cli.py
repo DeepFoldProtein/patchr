@@ -410,6 +410,10 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
             method=method,
         )
 
+    # The backends skip an input they cannot process (bad template path, out of
+    # memory, ...) instead of raising, so check that every input produced a model.
+    _require_predictions(data=data, out_dir=out_dir)
+
     # Write a PDB copy next to every predicted CIF so results are available in both
     # formats without a separate conversion step.
     _write_pdb_copies(out_dir=out_dir)
@@ -422,6 +426,34 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
             sim_ready_engine=sim_ready_engine,
             ff=sim_ff,
         )
+
+
+def _require_predictions(data: str, out_dir: str) -> None:
+    """Exit with an error if any input has no predicted structure under out_dir."""
+    data_path = Path(data).expanduser()
+    if data_path.is_dir():
+        names = sorted(
+            f.stem for f in data_path.iterdir()
+            if f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".fasta", ".fa", ".json")
+        )
+    else:
+        names = [data_path.stem]
+
+    out_path = Path(out_dir).expanduser()
+    missing = [
+        name for name in names
+        if not any(
+            f.suffix in (".cif", ".pdb")
+            for f in out_path.glob(f"**/{name}_model_*")
+        )
+    ]
+    if missing:
+        click.echo(
+            f"Error: no structure was predicted for {len(missing)} of {len(names)} "
+            f"input(s): {', '.join(missing)}. See the messages above for the cause.",
+            err=True,
+        )
+        sys.exit(1)
 
 
 def _write_pdb_copies(out_dir: str) -> None:
