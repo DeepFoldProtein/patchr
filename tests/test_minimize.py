@@ -142,6 +142,27 @@ def test_minimize_outputs_finds_models_through_the_yaml(tmp_path):
     assert (out / "job_raw_0.cif").exists()
 
 
+def test_report_warns_about_what_is_still_wrong():
+    from boltz.minimize import MinimizeReport, Quality
+
+    clean = MinimizeReport(model="m.cif", status="minimized", before=Quality(), after=Quality())
+    assert "WARNING" not in clean.line()
+
+    # A minimized model that still has a broken bond says so.
+    left = MinimizeReport(
+        model="m.cif", status="minimized",
+        before=Quality(junction_bonds_broken=3), after=Quality(junction_bonds_broken=1),
+    )
+    assert "WARNING: 1 junction bond(s) still broken" in left.line()
+
+    # A rejected model is the prediction as it was: warn about its own state.
+    kept = MinimizeReport(
+        model="m.cif", status="rejected", reason="an atom moved 26.1 A",
+        before=Quality(junction_bonds_broken=6, severe_clashes=40), after=Quality(),
+    )
+    assert "6 junction bond(s) still broken; 40 atom pair(s) closer than 1.5 A" in kept.line()
+
+
 def test_assess_counts_what_it_says():
     quality = assess(_structure(PREDICTION))
 

@@ -100,7 +100,26 @@ class MinimizeReport:
                 f"max {self.max_displacement:.2f} A), {self.fixed_atoms} fixed"
                 f" | {self.seconds:.0f} s"
             )
+        remaining = self.remaining_problems()
+        if remaining:
+            text += f" | WARNING: {remaining}"
         return text
+
+    def remaining_problems(self) -> str:
+        """What is still wrong with the model that was written, if anything."""
+        final = self.after if self.status == "minimized" else self.before
+        if final is None:
+            return ""
+        problems = []
+        if final.junction_bonds_broken:
+            problems.append(f"{final.junction_bonds_broken} junction bond(s) still broken")
+        if final.severe_clashes:
+            problems.append(f"{final.severe_clashes} atom pair(s) closer than 1.5 A")
+        if final.d_residues:
+            problems.append(f"D residue(s): {', '.join(final.d_residues[:4])}")
+        if final.cis_peptides:
+            problems.append(f"cis peptide(s): {', '.join(final.cis_peptides[:4])}")
+        return "; ".join(problems)
 
 
 # ── structure helpers ────────────────────────────────────────────────────────
