@@ -38,7 +38,7 @@ Studio guides the user through four stages:
 
 Studio does not perform inference locally: it submits jobs to a PATCHR inference
 server (default `https://patchr-inference.deepfold.org`, configurable per
-project; a local or Colab server may be used instead).
+project; a local server may be used instead).
 
 ---
 

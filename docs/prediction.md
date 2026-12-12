@@ -756,12 +756,6 @@ curl -X POST http://localhost:31212/api/v1/predict/run \
 curl -O http://localhost:31212/api/v1/jobs/{job_id}/files/prediction
 ```
 
-### Google Colab
-
-Run the server on Colab's free GPU and connect from PATCHR-Studio:
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DeepFoldProtein/patchr/blob/main/colab_server.ipynb)
-
 ---
 
 ## Environment Variables
@@ -802,7 +796,7 @@ Run the server on Colab's free GPU and connect from PATCHR-Studio:
   - Using the Protenix backend with multiple seeds (`--seeds 42,101,202`) and picking the best sample.
 
 **Slow inference on Mac**
-- MPS backend is supported but ~10x slower than CUDA. Consider using Google Colab.
+- MPS backend is supported but ~10x slower than CUDA.
 
 ### Model Checkpoints
 
