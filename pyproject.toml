@@ -59,7 +59,7 @@ dependencies = [
 
     # Protenix
     "ml-collections>=0.1.1",
-    "biotite>=1.4.0",
+    "biotite==1.4.0",  # Protenix reads BondList._bonds, gone in later releases
     "fair-esm==2.0.0",
     "optree>=0.13.0",
     "pdbeccdutils>=0.8.5",

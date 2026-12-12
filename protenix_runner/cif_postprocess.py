@@ -51,9 +51,16 @@ def _extract_entity_poly_loop(cif_text: str) -> Optional[str]:
     return body.strip("\n")
 
 
+# With a single polymer entity the writer emits `_entity_poly` as key-value
+# pairs rather than a loop.
+_ENTITY_POLY_PAIRS_RE = re.compile(r"(?:^_entity_poly\.\S+[ \t]+\S[^\n]*\n)+#\n?", re.MULTILINE)
+
+
 def _strip_entity_poly_loop(cif_text: str) -> str:
-    """Remove the existing ``loop_ ... _entity_poly.* ... #`` block."""
-    return _ENTITY_POLY_FULL_RE.sub("\n#", cif_text, count=1)
+    """Remove the existing `_entity_poly` category, in loop or key-value form."""
+    if _ENTITY_POLY_FULL_RE.search(cif_text):
+        return _ENTITY_POLY_FULL_RE.sub("\n#", cif_text, count=1)
+    return _ENTITY_POLY_PAIRS_RE.sub("", cif_text, count=1)
 
 
 def _replace_entity_poly_with_template(pred_text: str, template_text: str) -> str:
@@ -61,9 +68,6 @@ def _replace_entity_poly_with_template(pred_text: str, template_text: str) -> st
     template_block = _extract_entity_poly_loop(template_text)
     if not template_block:
         return pred_text
-    if _extract_entity_poly_loop(pred_text) is None:
-        # Nothing to replace; just append.
-        return pred_text.rstrip() + "\n" + template_block + "\n"
     stripped = _strip_entity_poly_loop(pred_text)
     return stripped.rstrip() + "\n" + template_block + "\n"
 
