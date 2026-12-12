@@ -288,7 +288,8 @@ def _fix_nucleic_for_forcefield(fixer):
 
     OpenMM's pdbNames.xml already maps DC5→DC, DC3→DC etc. as alt names,
     so residue *naming* is handled automatically. The real issue is that
-    predicted structures often have orphan phosphate groups (P, OP1, OP2) on
+    predicted structures often have orphan phosphate groups (P, OP1, OP2, and
+    with Protenix also OP3) on
     the first nucleotide of a chain — these atoms have no upstream O3' to
     bond to, causing ExternalBond mismatch.
 
@@ -320,7 +321,7 @@ def _fix_nucleic_for_forcefield(fixer):
         # 5' terminal: remove orphan phosphate if present
         # (chain start has no upstream O3' to bond to P)
         for atom in res.atoms():
-            if atom.name in ("P", "OP1", "OP2"):
+            if atom.name in ("P", "OP1", "OP2", "OP3", "O1P", "O2P", "O3P"):
                 atoms_to_remove.add(atom.index)
 
     if atoms_to_remove:
