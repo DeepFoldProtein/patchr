@@ -524,7 +524,7 @@ pde = np.load("pde_{name}_model_0.npz")["pde"]  # Shape: (N_tokens, N_tokens)
 
 PATCHR supports two prediction backends:
 
-### Boltz-2 (default)
+### Boltz-2 (default, recommended)
 
 - Based on the [Boltz-2](https://doi.org/10.1101/2025.06.14.659707) architecture
 - Checkpoint: `~/.boltz/boltz2_conf.ckpt` (auto-downloaded)

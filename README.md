@@ -48,7 +48,7 @@
 
 Only 18% of PDB40 entries are fully resolved. The rest have **missing regions**: flexible loops, disordered termini, unresolved side chains. PATCHR rebuilds them with **template-constrained diffusion**, and the coordinates that were resolved experimentally stay **fixed at their deposited positions**; only the few residues flanking each rebuilt segment are refined, so that the junction closes with proper geometry.
 
-- **Backend-agnostic**: works with [Boltz-2](https://github.com/jwohlwend/boltz) and [Protenix](https://github.com/bytedance/protenix)
+- **Backend-agnostic**: works with [Boltz-2](https://github.com/jwohlwend/boltz) (recommended, and the default) and [Protenix](https://github.com/bytedance/protenix)
 - Handles **proteins, DNA, RNA**, and multi-chain complexes
 - 99.4% of reconstructions have no connectivity issues ([below](#performance)); rebuilt segments run from short loops to 600+ residue extensions
 
