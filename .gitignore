@@ -245,3 +245,10 @@ deploy/results/
 bench_inpaint/
 bench_loop/
 deploy/
+# Protenix layer-norm kernel, JIT-compiled on first use
+src/protenix/model/layer_norm/.ninja_deps
+src/protenix/model/layer_norm/.ninja_log
+src/protenix/model/layer_norm/build.ninja
+src/protenix/model/layer_norm/*.o
+src/protenix/model/layer_norm/*.so
+src/protenix/model/layer_norm/lock
