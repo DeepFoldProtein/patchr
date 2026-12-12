@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import string
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -242,6 +243,23 @@ def _cif_to_pdb_string(cif_path: str, keep_water: bool = False) -> str:
                         residues_to_remove.append(i)
                 for i in reversed(residues_to_remove):
                     del chain[i]
+
+    # PDB chain IDs are one character, but symmetry copies carry names such as
+    # "B-2". Give those chains an unused single-character ID.
+    used = {chain.name for model in st for chain in model if len(chain.name) == 1}
+    spare = [c for c in string.ascii_uppercase + string.ascii_lowercase + string.digits
+             if c not in used]
+    renamed: dict = {}
+    for model in st:
+        for chain in model:
+            if len(chain.name) > 1:
+                if chain.name not in renamed:
+                    if not spare:
+                        raise ValueError(
+                            "Too many chains to write in PDB format for simulation setup."
+                        )
+                    renamed[chain.name] = spare.pop(0)
+                chain.name = renamed[chain.name]
 
     return st.make_pdb_string()
 
