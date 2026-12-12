@@ -303,14 +303,20 @@ class StructureProcessor(
         # Handle default sequence (single sequence for single chain)
         if '_default_' in self.manual_sequences:
             default_seq = self.manual_sequences.pop('_default_')
-            if len(self.chain_ids) == 1:
-                # Single chain - apply default sequence
-                self.manual_sequences[self.chain_ids[0]] = default_seq
+            # Ligand chains take no sequence, so only polymer chains count here.
+            ligand_chains = set(self.get_ligand_chain_ids())
+            polymer_chains = [
+                c for c in self.chain_ids
+                if self._base_chain_id(c) not in ligand_chains
+            ]
+            if len(polymer_chains) == 1:
+                # Single polymer chain - apply default sequence
+                self.manual_sequences[polymer_chains[0]] = default_seq
             else:
                 # Multiple chains - error
                 error("Single sequence provided but multiple chains detected.")
                 error(f"Please specify sequences for each chain: --sequence A:SEQ1,B:SEQ2")
-                fatal(f"Detected chains: {','.join(self.chain_ids)}")
+                fatal(f"Detected chains: {','.join(polymer_chains)}")
         
         # NOTE: author_chain_ids may contain duplicates (e.g. 8WLO where all
         # NAG ligand asym_ids share auth "A"/"B"/"C" with the polymer chains).
