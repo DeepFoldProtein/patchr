@@ -364,6 +364,18 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
     data = _apply_trim_preprocess(data, out_dir)
 
     if backend == "protenix":
+        ignored = [
+            flag for flag, given in (
+                ("--no-inpainting", not inpainting),
+                ("--disable_boundary_refinement", disable_boundary_refinement),
+            ) if given
+        ]
+        if ignored:
+            click.echo(
+                f"Warning: {', '.join(ignored)} has no effect with --backend protenix; "
+                "inpainting and boundary refinement always run there.",
+                err=True,
+            )
         _predict_protenix(
             data=data,
             out_dir=out_dir,
