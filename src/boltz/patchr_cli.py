@@ -85,7 +85,7 @@ click.rich_click.OPTION_GROUPS = {
         {
             "name": "Inpainting",
             "options": ["--inpainting", "--disable_boundary_refinement",
-                        "--use_potentials"],
+                        "--minimize", "--use_potentials"],
         },
         {
             "name": "Extra output",
@@ -270,6 +270,11 @@ def _apply_trim_preprocess(data: str, out_dir: str) -> str:
 @click.option("--inpainting/--no-inpainting", default=True, help="Enable inpainting mode. Default: enabled.")
 @click.option("--disable_boundary_refinement", is_flag=True, help="Disable boundary refinement (LRD).")
 @click.option(
+    "--minimize/--no-minimize", "minimize", default=True,
+    help="Relax the rebuilt atoms with a restrained energy minimization after prediction; "
+         "atoms still at their template position are never moved. Default: on.",
+)
+@click.option(
     "--save_trajectory",
     is_flag=True,
     help=(
@@ -330,6 +335,7 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
     use_potentials: bool,
     inpainting: bool,
     disable_boundary_refinement: bool,
+    minimize: bool,
     save_trajectory: bool,
     trajectory_stride: int,
     preprocessing_threads: int,
@@ -431,6 +437,11 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
     # memory, ...) instead of raising, so check that every input produced a model.
     _require_predictions(data=data, out_dir=out_dir)
 
+    # Relax what inpainting rebuilt (overlapping side chains, stretched junction
+    # bonds). Atoms still at their template position are not moved.
+    if minimize:
+        _minimize_outputs(data=data, out_dir=out_dir)
+
     # Write a PDB copy next to every predicted CIF so results are available in both
     # formats without a separate conversion step.
     _write_pdb_copies(out_dir=out_dir)
@@ -471,6 +482,28 @@ def _require_predictions(data: str, out_dir: str) -> None:
             err=True,
         )
         sys.exit(1)
+
+
+def _minimize_outputs(data: str, out_dir: str) -> None:
+    """Minimize every predicted model of the given input(s); report per model."""
+    from boltz.minimize import minimize_outputs
+
+    data_path = Path(data).expanduser()
+    if data_path.is_dir():
+        inputs = sorted(
+            f for f in data_path.iterdir()
+            if f.is_file() and f.suffix.lower() in (".yaml", ".yml")
+        )
+    else:
+        inputs = [data_path]
+    click.echo("Minimizing rebuilt atoms (template atoms stay fixed)...")
+    reports = minimize_outputs(inputs, Path(out_dir).expanduser(), echo=click.echo)
+    kept = [r for r in reports if r.status in ("rejected", "failed", "skipped")]
+    if kept:
+        click.echo(
+            f"{len(kept)} model(s) were left as predicted; see the minimization_*.json "
+            "file next to each for the reason."
+        )
 
 
 def _write_pdb_copies(out_dir: str) -> None:

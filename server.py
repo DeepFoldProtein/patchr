@@ -724,6 +724,8 @@ def _run_boltz_prediction_sync(
 
         update_job_status(job_id, JobStatus.RUNNING_PREDICTION, progress="Finalizing results")
 
+        _minimize_job_outputs(job_id, yaml_file, results_dir)
+
         # Emit a PDB sibling next to every predicted CIF so results are available in
         # both formats (the CLI path does this too). Best-effort per file — PDB has
         # hard limits (chains, atom count) that some structures exceed.
@@ -735,6 +737,26 @@ def _run_boltz_prediction_sync(
         traceback.print_exc()
         update_job_status(job_id, JobStatus.FAILED, error=error_msg)
         raise
+
+
+def _minimize_job_outputs(job_id: str, yaml_file: Path, results_dir: Path) -> None:
+    """Relax the rebuilt atoms of every predicted model (as ``patchr predict`` does).
+
+    Atoms still at their template position are never moved, and a model whose
+    minimization fails a check is left as predicted. ``PATCHR_MINIMIZE=0``
+    switches the step off.
+    """
+    if os.environ.get("PATCHR_MINIMIZE", "1") == "0":
+        return
+    try:
+        from boltz.minimize import minimize_outputs
+
+        update_job_status(
+            job_id, JobStatus.RUNNING_PREDICTION, progress="Minimizing rebuilt atoms"
+        )
+        minimize_outputs([yaml_file], results_dir, echo=lambda m: print(f"[{job_id}] {m}"))
+    except Exception as e:  # noqa: BLE001 - never fail a finished prediction here
+        print(f"[{job_id}] minimization skipped: {e}")
 
 
 def _write_pdb_copies(pred_dir: Path) -> None:
@@ -846,6 +868,8 @@ def _run_protenix_prediction_sync(
         infer_predict(runner, configs)
 
         update_job_status(job_id, JobStatus.RUNNING_PREDICTION, progress="Finalizing Protenix results")
+
+        _minimize_job_outputs(job_id, yaml_file, out_dir)
 
     except Exception as e:
         error_msg = f"Protenix prediction error: {str(e)}"
