@@ -30,6 +30,7 @@
 import importlib
 import numbers
 import os
+import time
 import sys
 from typing import Any, Optional, Union
 
@@ -45,6 +46,15 @@ except ImportError:
         from protenix.model.layer_norm.torch_ext_compile import compile
 
         current_dir = os.path.dirname(__file__)
+        # An interrupted or failed build leaves its lock file behind, and the
+        # next build then waits on it forever. A build takes a few minutes at
+        # most, so an older lock cannot belong to a build still in progress.
+        _lock = os.path.join(current_dir, "lock")
+        try:
+            if time.time() - os.path.getmtime(_lock) > 900:
+                os.remove(_lock)
+        except OSError:
+            pass
         fast_layer_norm_cuda_v2 = compile(
             name="fast_layer_norm_cuda_v2",
             sources=[
