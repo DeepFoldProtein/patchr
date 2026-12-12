@@ -329,20 +329,17 @@ def check_inputs(data: Path) -> list[Path]:
 
     # Check if data is a directory
     if data.is_dir():
-        data: list[Path] = list(data.glob("*"))
-
-        # Filter out non .fasta or .yaml files, raise
-        # an error on directory and other file types
-        for d in data:
-            if d.is_dir():
-                msg = f"Found directory {d} instead of .fasta or .yaml."
-                raise RuntimeError(msg)
-            if d.suffix.lower() not in (".fa", ".fas", ".fasta", ".yml", ".yaml"):
-                msg = (
-                    f"Unable to parse filetype {d.suffix}, "
-                    "please provide a .fasta or .yaml file."
-                )
-                raise RuntimeError(msg)
+        directory = data
+        # Keep the .fasta and .yaml inputs. A template directory also holds the
+        # template CIFs and metadata the YAMLs refer to, which are not inputs.
+        data: list[Path] = sorted(
+            d for d in directory.glob("*")
+            if d.is_file()
+            and d.suffix.lower() in (".fa", ".fas", ".fasta", ".yml", ".yaml")
+        )
+        if not data:
+            msg = f"No .fasta or .yaml input files found in {directory}."
+            raise RuntimeError(msg)
     else:
         data = [data]
 

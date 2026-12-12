@@ -446,7 +446,7 @@ def _require_predictions(data: str, out_dir: str) -> None:
     if data_path.is_dir():
         names = sorted(
             f.stem for f in data_path.iterdir()
-            if f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".fasta", ".fa", ".json")
+            if f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".fasta", ".fas", ".fa")
         )
     else:
         names = [data_path.stem]
