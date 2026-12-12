@@ -72,6 +72,9 @@ class DataDumper:
         self.base_dir = base_dir
         self.need_atom_confidence = need_atom_confidence
         self.sorted_by_ranking_score = sorted_by_ranking_score
+        # Models already written per sample, so a later seed continues the
+        # numbering instead of overwriting the earlier seed's files.
+        self._models_written: dict[str, int] = {}
 
     def dump(
         self,
@@ -149,6 +152,12 @@ class DataDumper:
             if len(all_atom_plddt) == len(pred_dict["full_data"]):
                 b_factor = all_atom_plddt
         sorted_indices = self._get_ranker_indices(data=pred_dict)
+        n_sample = pred_dict["coordinate"].shape[0]
+        if sorted_indices is None:
+            sorted_indices = range(n_sample)
+        offset = self._models_written.get(pdb_id, 0)
+        sorted_indices = [int(rank) + offset for rank in sorted_indices]
+        self._models_written[pdb_id] = offset + n_sample
         self._save_structure(
             pred_coordinates=pred_dict["coordinate"],
             prediction_save_dir=dump_dir,

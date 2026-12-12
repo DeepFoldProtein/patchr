@@ -549,6 +549,15 @@ def infer_predict(runner: InferenceRunner, configs: Any) -> None:
                                 if not fname.endswith(".cif"):
                                     continue
                                 cif_path = opjoin(pred_dir, fname)
+                                # An earlier seed's models are still in the
+                                # directory; merging into them twice would
+                                # duplicate the merged categories.
+                                enriched = runner.__dict__.setdefault(
+                                    "_enriched_cifs", set()
+                                )
+                                if cif_path in enriched:
+                                    continue
+                                enriched.add(cif_path)
                                 ok = enrich_with_template_metadata(
                                     cif_path,
                                     template_cif,
