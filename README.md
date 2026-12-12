@@ -207,6 +207,8 @@ PATCHR operates entirely at inference time on a pretrained diffusion model and r
 | 1 | **Template-Constrained Diffusion (TCD)** | Injects the fixed template atoms through a binary mask at every denoising step, while the missing segments are denoised. Weighted Kabsch realigns the template to the evolving coordinate frame, so it tracks the generation |
 | 2 | **Local Refinement Diffusion (LRD)** | Re-denoises a narrow boundary window at each template-generated junction, restoring covalent connectivity and stereochemistry without disturbing the global fold |
 
+After the diffusion steps, `patchr predict` relaxes the rebuilt atoms with a short restrained energy minimization (OpenMM), which removes overlapping side chains and closes stretched junction bonds. An atom that is still at its deposited position is never moved by it; `--no-minimize` skips the step. The benchmark figures on this page were obtained without it.
+
 TCD is not the template *conditioning* that AlphaFold3-architecture models already offer. There the template enters the network as an embedding, and nothing guarantees the deposited coordinates survive into the output. PATCHR applies the template directly at the denoising step instead, which holds the experimental coordinates fixed throughout generation.
 
 ## PATCHR-Studio

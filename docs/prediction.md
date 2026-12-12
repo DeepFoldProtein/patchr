@@ -181,6 +181,32 @@ patchr predict input.yaml --out_dir results --no-inpainting
 patchr predict input.yaml --out_dir results --disable_boundary_refinement
 ```
 
+### Energy Minimization
+
+After prediction, the rebuilt atoms are relaxed with a restrained energy minimization (OpenMM, AMBER ff14SB with implicit solvent, CPU). It removes overlaps between rebuilt side chains and their surroundings and repairs stretched bonds at the junctions. It is on by default:
+
+```bash
+# Skip the minimization and keep the structure exactly as the model produced it
+patchr predict input.yaml --out_dir results --no-minimize
+```
+
+What moves and what does not:
+
+- An atom that is in the template and still at its template position (within 0.05 Å after superposition) is fixed. Its coordinates are not rewritten.
+- The rebuilt atoms move, and so do the junction atoms that boundary refinement has already moved.
+- Ligands, ions and modified residues (SEP, M3L, ...) stay where they are; the moving atoms are kept from running into them.
+
+A minimized model replaces the prediction only if it passes these checks; otherwise the prediction is kept as it was and the reason is printed:
+
+- no residue changed chirality and no peptide bond turned cis;
+- no more close contacts and no more broken junction bonds than before;
+- no atom moved more than 12 Å;
+- nothing but the coordinates of the free atoms changed in the file.
+
+For every model, `minimization_{name}_model_N.json` records the outcome (`minimized`, `unchanged`, `rejected`, `skipped` or `failed`), how many atoms were fixed and moved, and the close contacts and junction bonds before and after. The structure before minimization is kept as `{name}_raw_N.cif`.
+
+The step takes a few seconds for a single chain and about half a minute for a 1,500-residue complex. The benchmark figures in the paper were obtained without it; use `--no-minimize` to reproduce them.
+
 ### MSA Options
 
 ```bash
@@ -404,6 +430,8 @@ Both backends produce the same directory structure:
 │       ├── pde_{input_name}_model_0.npz              # Predicted Distance Error
 │       ├── plddt_{input_name}_model_0.npz            # Per-residue pLDDT
 │       ├── inpainting_metadata_{input_name}.json     # Inpainting region info (Boltz)
+│       ├── {input_name}_raw_0.cif                    # Structure before energy minimization
+│       ├── minimization_{input_name}_model_0.json    # What the minimization did, and its checks
 │       └── {input_name}_model_1.cif                  # Additional samples (if --diffusion_samples > 1)
 └── processed/                                         # Preprocessed data (Boltz only)
     ├── manifest.json
@@ -634,6 +662,7 @@ Options:
   --use_potentials                Enable steering potentials (Boltz)
   --inpainting / --no-inpainting  Toggle inpainting mode (default: on)
   --disable_boundary_refinement   Disable LRD boundary refinement
+  --minimize / --no-minimize      Relax rebuilt atoms after prediction (default: on)
   --preprocessing-threads INT     Preprocessing threads
   --max_msa_seqs INTEGER          Max MSA sequences (default: 8192)
   --subsample_msa                 Subsample MSA
@@ -766,6 +795,7 @@ curl -O http://localhost:31212/api/v1/jobs/{job_id}/files/prediction
 | `PATCHR_DEVICE_ID` | GPU device ID for server | Auto-detect |
 | `PATCHR_DEFAULT_MODEL` | Default model for server startup | `boltz2` |
 | `PATCHR_WORK_DIR` | Server job working directory | `./patchr_jobs` |
+| `PATCHR_MINIMIZE` | Set to `0` to skip energy minimization in the server | `1` |
 | `BOLTZ_MSA_USERNAME` | MSA server basic auth username | — |
 | `BOLTZ_MSA_PASSWORD` | MSA server basic auth password | — |
 | `MSA_API_KEY_VALUE` | MSA server API key | — |
