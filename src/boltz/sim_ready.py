@@ -432,7 +432,22 @@ def prepare_sim_ready(config: SimReadyConfig, progress_callback=None) -> SimRead
     # routinely contain; leaving them makes forcefield.createSystem() fail with a
     # cryptic "No template found for residue ..." error. keepWater still honours the
     # user's keep_water choice for actual water molecules.
+    from collections import Counter
+    _before = Counter(r.name for r in fixer.topology.residues())
     fixer.removeHeterogens(keepWater=config.keep_water)
+    _after = Counter(r.name for r in fixer.topology.residues())
+    # Report what was stripped, so a removed cofactor or metal ion is not silent.
+    removed_heterogens = {
+        name: n for name, n in (_before - _after).items()
+        if name not in _WATER_RESIDUES
+    }
+    if removed_heterogens:
+        logging.getLogger(__name__).warning(
+            "sim-ready: removed %d ligand/ion residue(s) that the protein force "
+            "field does not parameterize (excluded from the simulation system): %s",
+            sum(removed_heterogens.values()),
+            ", ".join(f"{n}×{c}" for n, c in removed_heterogens.items()),
+        )
     fixer.findMissingAtoms()
     fixer.addMissingAtoms()
     fixer.addMissingHydrogens(config.ph)
@@ -471,14 +486,15 @@ def prepare_sim_ready(config: SimReadyConfig, progress_callback=None) -> SimRead
     # linked). Only NON-standard residues are eligible — getUnmatchedResidues also
     # flags standard residues at chain breaks/disulfides that createSystem handles
     # fine, so dropping those would corrupt the protein. Report what was dropped.
-    dropped_residues: dict = {}
+    dropped_residues: dict = dict(removed_heterogens)
     _STD = _STANDARD_RESIDUES  # amino acids + nucleotides + water + ions
     unmatched = [r for r in forcefield.getUnmatchedResidues(modeller.topology)
                  if r.name not in _STD]
     if unmatched:
         from collections import Counter
         counts = Counter(r.name for r in unmatched)
-        dropped_residues = dict(counts)
+        for name, n in counts.items():
+            dropped_residues[name] = dropped_residues.get(name, 0) + n
         logging.getLogger(__name__).warning(
             "sim-ready: dropping %d non-standard residue(s) with no %s force field "
             "template (not parameterizable, excluded from the simulation system): %s",

@@ -516,6 +516,9 @@ def _run_post_processing(
     )
     result = prepare_sim_ready(config, progress_callback=lambda s, p: click.echo(f"  [{p*100:5.1f}%] {s}"))
     click.echo(f"\nSim-ready: {result.n_atoms:,} atoms, {result.n_waters:,} waters, {result.n_ions} ions")
+    if result.dropped_residues:
+        dropped = ", ".join(f"{n}×{c}" for n, c in result.dropped_residues.items())
+        click.echo(f"  Removed (no force-field parameters): {dropped}")
     click.echo(f"  Box: {result.box_size[0]:.2f} x {result.box_size[1]:.2f} x {result.box_size[2]:.2f} nm")
     for key, path in result.files.items():
         click.echo(f"  {key}: {path}")
@@ -1208,6 +1211,9 @@ def sim_ready(
     result = prepare_sim_ready(config, progress_callback=progress)
 
     click.echo(f"\nSystem summary:")
+    if result.dropped_residues:
+        dropped = ", ".join(f"{n}×{c}" for n, c in result.dropped_residues.items())
+        click.echo(f"  Removed (no force-field parameters): {dropped}")
     click.echo(f"  Atoms: {result.n_atoms:,}")
     click.echo(f"  Waters: {result.n_waters:,}")
     click.echo(f"  Ions: {result.n_ions}")

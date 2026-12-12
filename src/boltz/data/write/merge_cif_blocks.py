@@ -156,7 +156,7 @@ def _parse_struct_conn(
     if dropped:
         print(f"[merge_cif_blocks] Dropped {dropped} _struct_conn record(s) "
               f"whose recomputed distance exceeded {max_bond_distance}Å "
-              f"(bond broken by inpainting).")
+              f"(a contact to a symmetry mate, or a bond the prediction did not keep).")
     return rows, conn_type_ids
 
 
