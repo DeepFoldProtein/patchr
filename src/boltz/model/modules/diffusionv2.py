@@ -837,6 +837,12 @@ class AtomDiffusion(Module):
                     atom_coords = atom_coords[resample_indices]
                     atom_coords_noisy = atom_coords_noisy[resample_indices]
                     atom_mask = atom_mask[resample_indices]
+                    if enable_inpainting:
+                        # Each particle carries its own frame-aligned template;
+                        # keep it with the particle through resampling.
+                        template_coords_expanded = template_coords_expanded[resample_indices]
+                        template_mask_expanded = template_mask_expanded[resample_indices]
+                        template_coords_original = template_coords_original[resample_indices]
                     if atom_coords_denoised is not None:
                         atom_coords_denoised = atom_coords_denoised[resample_indices]
                     energy_traj = energy_traj[resample_indices]
@@ -999,6 +1005,11 @@ class AtomDiffusion(Module):
         # 3. Run short diffusion (10-20 steps) to refine boundary only
         # ===================================================================
         
+        # FK steering keeps one particle per sample after its final resampling,
+        # so the sample count is back to what the caller asked for.
+        multiplicity = atom_coords.shape[0]
+        shape = tuple(atom_coords.shape)
+
         # Use provided parameters or fall back to class defaults
         _boundary_refinement_enabled = default(boundary_refinement_enabled, self.boundary_refinement_enabled)
         _boundary_refinement_window = default(boundary_refinement_window, self.boundary_refinement_window)
