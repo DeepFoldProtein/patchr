@@ -422,6 +422,11 @@ def predict(  # noqa: C901, PLR0912, PLR0913, PLR0915
             method=method,
         )
 
+    # With several devices every rank re-runs this command; the steps below
+    # act on the finished output directory, so only the first rank does them.
+    if int(os.environ.get("LOCAL_RANK", "0")) != 0:
+        return
+
     # The backends skip an input they cannot process (bad template path, out of
     # memory, ...) instead of raising, so check that every input produced a model.
     _require_predictions(data=data, out_dir=out_dir)
@@ -689,8 +694,10 @@ def _predict_boltz(
         devices = 1
         num_workers = 0
     elif (isinstance(devices, int) and devices > 1) or (isinstance(devices, list) and len(devices) > 1):
-        start_method = "fork" if platform.system() not in ("win32", "Windows") else "spawn"
-        strategy = DDPStrategy(start_method=start_method)
+        # Launch each rank as a fresh process. Forking here deadlocks: by now the
+        # parent has started worker threads (preprocessing, OpenMP), and the
+        # forked ranks hang in the data loader once prediction is done.
+        strategy = DDPStrategy(start_method="popen")
         if len(filtered_manifest.records) < devices:
             click.echo("Requested devices > predictions; using minimum.")
             devices = max(1, min(len(filtered_manifest.records), devices))
