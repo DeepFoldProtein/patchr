@@ -8,7 +8,7 @@
 **Structure inpainting and simulation-ready setup for proteins, DNA, RNA, and complexes**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 
 [Website](https://patchr.deepfold.org/) | [Atlas](https://patchr.deepfold.org/atlas) | [Paper](#cite) | [PATCHR-Studio](#patchr-studio)
 
@@ -46,7 +46,7 @@
 
 </div>
 
-Only 18% of PDB40 entries are fully resolved. The rest have **missing regions**: flexible loops, disordered termini, unresolved side chains. PATCHR rebuilds them with **template-constrained diffusion**, and the coordinates that were resolved experimentally stay **exactly as deposited**.
+Only 18% of PDB40 entries are fully resolved. The rest have **missing regions**: flexible loops, disordered termini, unresolved side chains. PATCHR rebuilds them with **template-constrained diffusion**, and the coordinates that were resolved experimentally stay **fixed at their deposited positions**; only the few residues flanking each rebuilt segment are refined, so that the junction closes with proper geometry.
 
 - **Backend-agnostic**: works with [Boltz-2](https://github.com/jwohlwend/boltz) and [Protenix](https://github.com/bytedance/protenix)
 - Handles **proteins, DNA, RNA**, and multi-chain complexes
@@ -136,10 +136,10 @@ patchr template 1TON all
 **2. Run inpainting:**
 
 ```bash
-patchr predict examples/inpainting/1ton_AB.yaml --out_dir results
+patchr predict examples/inpainting/1ton.yaml --out_dir results
 ```
 
-The first run downloads the model checkpoint automatically to `~/.boltz/`.
+The first run downloads the Boltz-2 checkpoints and the CCD ligand library (about 6 GB in total) to `~/.boltz/`, which takes several minutes.
 
 <details>
 <summary><b>Template options</b></summary>
@@ -162,10 +162,10 @@ patchr template 1CK4 all --relative-paths    # Use relative paths in YAML (defau
 
 ```bash
 # Single file
-patchr predict examples/inpainting/4zlo_ABCD.yaml --out_dir results --seed 42
-patchr predict examples/inpainting/1ck4_AB.yaml --out_dir results --diffusion_samples 5
-patchr predict examples/inpainting/1bna_AB.yaml --out_dir results --backend protenix
-patchr predict examples/inpainting/7eoq_ABCDEFGHIJKLMN.yaml --out_dir results --use_msa_server
+patchr predict examples/inpainting/4zlo.yaml --out_dir results --seed 42
+patchr predict examples/inpainting/1ck4.yaml --out_dir results --diffusion_samples 5
+patchr predict examples/inpainting/1bna.yaml --out_dir results --backend protenix
+patchr predict examples/inpainting/7eoq.yaml --out_dir results --use_msa_server
 
 # Bulk prediction: pass a directory of YAML files
 patchr predict my_templates/ --out_dir results

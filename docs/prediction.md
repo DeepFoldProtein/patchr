@@ -23,7 +23,7 @@ Full reference for running structure predictions with PATCHR.
 
 ## Installation
 
-Requires Python 3.11+ and a CUDA-capable GPU (recommended).
+Requires Python 3.11 or 3.12 and a CUDA-capable GPU (recommended).
 
 ```bash
 git clone https://github.com/DeepFoldProtein/patchr.git
@@ -54,10 +54,10 @@ MPS is supported but runs significantly slower than CUDA. CPU fallback is also a
 patchr template 4ZLO
 
 # 2. Run prediction
-patchr predict examples/inpainting/4zlo_ACDB-2.yaml --out_dir results
+patchr predict examples/inpainting/4zlo.yaml --out_dir results
 ```
 
-The first run downloads the Boltz-2 checkpoint (~1.5 GB) to `~/.boltz/`.
+The first run downloads the Boltz-2 checkpoints and the CCD ligand library (about 6 GB in total) to `~/.boltz/`, which takes several minutes.
 
 ---
 
@@ -135,9 +135,9 @@ Template generation produces:
 
 | File | Description |
 |---|---|
-| `{pdb}_{chains}.yaml` | Input YAML for `patchr predict` |
-| `{PDB}_chain{chains}.cif` | Template CIF with known coordinates |
-| `{pdb}_{chains}_inpainting_metadata.json` | Missing region metadata |
+| `{pdb}.yaml` | Input YAML for `patchr predict` |
+| `{PDB}.cif` | Template CIF with known coordinates |
+| `{pdb}_inpainting_metadata.json` | Missing region metadata |
 
 ---
 
@@ -526,7 +526,7 @@ patchr predict input.yaml --out_dir results --backend protenix --seeds 42,101
 
 | Feature | Boltz-2 | Protenix |
 |---|---|---|
-| Checkpoint size | ~1.5 GB | ~1.4 GB |
+| Checkpoint size | ~2.3 GB | ~1.5 GB |
 | Inference speed (200aa) | ~10s | ~20s |
 | Multi-seed | `--seed` (single) | `--seeds` (multiple) |
 | MSA server | Supported | Not used |
@@ -539,7 +539,7 @@ patchr predict input.yaml --out_dir results --backend protenix --seeds 42,101
 
 PATCHR can go directly from structure completion to MD simulation input. Add `--sim-ready` to `patchr predict` to run post-processing automatically.
 
-Adds hydrogens at target pH, solvates in a water box, and neutralizes with counter ions. For GROMACS, generates CHARMM-GUI-style output with `toppar/` directory, MDP files, and a run script.
+Adds hydrogens at target pH, solvates in a water box, and neutralizes with counter ions. Ligands, cofactors and bound ions (for example a catalytic zinc) are removed, because the protein force fields carry no parameters for them; what was removed is printed and recorded under `dropped_residues` in `sim_ready_summary.json`. For GROMACS, generates CHARMM-GUI-style output with `toppar/` directory, MDP files, and a run script.
 
 ```bash
 # Predict + GROMACS files
@@ -567,7 +567,7 @@ Output is written to `patchr_results_{name}/sim_ready/`:
 | `step5_input.pdb` | Coordinates (.pdb) |
 | `index.ndx` | Index file (SOLU, SOLV, SYSTEM groups) |
 | `step6.0_minimization.mdp` | Energy minimization |
-| `step6.{1-6}_equilibration.mdp` | 6-step equilibration with progressive restraint release |
+| `step6.{1-4}_equilibration.mdp` | 4-step equilibration with progressive restraint release |
 | `step7_production.mdp` | Production MD |
 | `README` | GROMACS run script |
 | `system.xml` | OpenMM serialized system (backup) |
@@ -778,7 +778,7 @@ curl -O http://localhost:31212/api/v1/jobs/{job_id}/files/prediction
 ### Common Issues
 
 **"No matching distribution found for trifast/cuequivariance"**
-- Requires Python >= 3.11. Check with `python --version`.
+- Requires Python 3.11 or 3.12. Check with `python --version`.
 
 **"Missing MSA's in input and --use_msa_server flag not set"**
 - Your YAML has protein chains without MSA. Either:
