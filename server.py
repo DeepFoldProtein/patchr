@@ -470,8 +470,16 @@ async def run_boltz_prediction(
         pred_base_dir = out_dir / f"patchr_results_{yaml_file.stem}"
         pred_dir = pred_base_dir / "predictions"
 
-        if not pred_dir.exists():
-            error_msg = "Prediction did not produce expected results"
+        # The backend skips an input it cannot process (out of memory, a
+        # featurization error) without raising, leaving the directory empty.
+        has_structure = pred_dir.exists() and any(
+            f.suffix in (".cif", ".pdb") for f in pred_dir.glob("**/*_model_*")
+        )
+        if not has_structure:
+            error_msg = (
+                "Prediction produced no structure. The most common cause is "
+                "running out of GPU memory; see the server log for details."
+            )
             update_job_status(job_id, JobStatus.FAILED, error=error_msg)
             return
 
