@@ -318,6 +318,22 @@ class StructureProcessor(
                 error(f"Please specify sequences for each chain: --sequence A:SEQ1,B:SEQ2")
                 fatal(f"Detected chains: {','.join(polymer_chains)}")
         
+        # A --modification naming a chain that is not among the selected polymer
+        # chains would otherwise be dropped without a word.
+        if self.user_modifications:
+            _ligands = set(self.get_ligand_chain_ids())
+            _polymer_authors = set()
+            for c in self.chain_ids:
+                if self._base_chain_id(c) in _ligands:
+                    continue
+                _polymer_authors.add(self.author_chain_ids.get(c, c))
+                _polymer_authors.add(
+                    self.author_chain_ids.get(self._base_chain_id(c), self._base_chain_id(c))
+                )
+            for _chain in sorted(set(self.user_modifications) - _polymer_authors):
+                warning(f"--modification: chain {_chain} is not one of the selected polymer "
+                        f"chains ({', '.join(sorted(_polymer_authors))}) — skipped")
+
         # NOTE: author_chain_ids may contain duplicates (e.g. 8WLO where all
         # NAG ligand asym_ids share auth "A"/"B"/"C" with the polymer chains).
         # That is fine because the output CIF / YAML / metadata key off
