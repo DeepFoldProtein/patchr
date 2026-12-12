@@ -475,6 +475,8 @@ def _write_pdb_copies(out_dir: str) -> None:
 
     import gemmi
 
+    from boltz.sim_ready import shorten_chain_names
+
     out_path = Path(out_dir).expanduser()
     cif_files = sorted(glob.glob(str(out_path / "**" / "*_model_*.cif"), recursive=True))
     written = 0
@@ -486,8 +488,12 @@ def _write_pdb_copies(out_dir: str) -> None:
             doc = gemmi.cif.read(cif)
             st = gemmi.make_structure_from_block(doc[0])
             st.setup_entities()
+            renamed = shorten_chain_names(st)
             st.write_pdb(pdb)
             written += 1
+            if renamed:
+                pairs = ", ".join(f"{old} -> {new}" for old, new in renamed.items())
+                click.echo(f"{Path(pdb).name}: chain(s) renamed for PDB format: {pairs}")
         except Exception as e:  # noqa: BLE001 — PDB has hard limits (chains, atom count)
             click.echo(f"Warning: could not write PDB for {Path(cif).name}: {e}")
     if written:

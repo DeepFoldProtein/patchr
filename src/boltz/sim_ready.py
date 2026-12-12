@@ -219,6 +219,27 @@ def _strip_duplicate_chem_comp(cif_text: str) -> str:
     return cif_text[:second] + cif_text[end:]
 
 
+def shorten_chain_names(st: gemmi.Structure) -> dict:
+    """Give multi-character chain names a single-character ID, in place.
+
+    PDB chain IDs are one character, but symmetry copies carry names such as
+    "B-2". Returns the mapping from old to new name.
+    """
+    used = {chain.name for model in st for chain in model if len(chain.name) == 1}
+    spare = [c for c in string.ascii_uppercase + string.ascii_lowercase + string.digits
+             if c not in used]
+    renamed: dict = {}
+    for model in st:
+        for chain in model:
+            if len(chain.name) > 1:
+                if chain.name not in renamed:
+                    if not spare:
+                        raise ValueError("Too many chains to write in PDB format.")
+                    renamed[chain.name] = spare.pop(0)
+                chain.name = renamed[chain.name]
+    return renamed
+
+
 def _cif_to_pdb_string(cif_path: str, keep_water: bool = False) -> str:
     """Convert CIF to PDB format string via gemmi."""
     try:
@@ -244,23 +265,7 @@ def _cif_to_pdb_string(cif_path: str, keep_water: bool = False) -> str:
                 for i in reversed(residues_to_remove):
                     del chain[i]
 
-    # PDB chain IDs are one character, but symmetry copies carry names such as
-    # "B-2". Give those chains an unused single-character ID.
-    used = {chain.name for model in st for chain in model if len(chain.name) == 1}
-    spare = [c for c in string.ascii_uppercase + string.ascii_lowercase + string.digits
-             if c not in used]
-    renamed: dict = {}
-    for model in st:
-        for chain in model:
-            if len(chain.name) > 1:
-                if chain.name not in renamed:
-                    if not spare:
-                        raise ValueError(
-                            "Too many chains to write in PDB format for simulation setup."
-                        )
-                    renamed[chain.name] = spare.pop(0)
-                chain.name = renamed[chain.name]
-
+    shorten_chain_names(st)
     return st.make_pdb_string()
 
 
