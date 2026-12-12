@@ -141,6 +141,9 @@ def run_mmseqs2(  # noqa: PLR0912, D103, C901, PLR0915
                     f"{host_url}/result/download/{ID}", timeout=6.02, headers=headers, auth=auth
                 )
                 logger.debug(f"MSA download response status: {res.status_code}")
+                # A failed download returns a JSON error body; saving it as the
+                # archive would only fail later with an opaque tarfile error.
+                res.raise_for_status()
             except Exception as e:
                 error_count += 1
                 logger.warning(
