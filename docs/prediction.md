@@ -788,6 +788,8 @@ curl -O http://localhost:31212/api/v1/jobs/{job_id}/files/prediction
 **"CUDA out of memory"**
 - Reduce `--diffusion_samples` or `--max_parallel_samples`.
 - For large structures (>500 residues), a GPU with 24+ GB VRAM is recommended.
+- Among the shipped examples, those up to `8gzr.yaml` (about 1,600 residues and nucleotides) fit on a 48 GB GPU with Boltz-2; `7eoq.yaml` (about 3,400) and `8wlo.yaml` (about 4,300) do not.
+- When a prediction runs out of memory, `patchr predict` reports that no structure was produced and exits with status 1.
 
 **Broken bonds at inpainting boundaries**
 - This is expected occasionally. Try:

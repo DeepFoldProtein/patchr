@@ -165,12 +165,17 @@ patchr template 1CK4 all --relative-paths    # Use relative paths in YAML (defau
 patchr predict examples/inpainting/4zlo.yaml --out_dir results --seed 42
 patchr predict examples/inpainting/1ck4.yaml --out_dir results --diffusion_samples 5
 patchr predict examples/inpainting/1bna.yaml --out_dir results --backend protenix
-patchr predict examples/inpainting/7eoq.yaml --out_dir results --use_msa_server
+patchr predict my_input.yaml --out_dir results --use_msa_server   # fetch MSAs for protein chains not marked "msa: empty"
+
+# The shipped examples set "msa: empty" (single-sequence mode), so --use_msa_server
+# has no effect on them; remove that line from a chain to have its MSA fetched.
 
 # Bulk prediction: pass a directory of YAML files
 patchr predict my_templates/ --out_dir results
 patchr predict my_templates/ --out_dir results --backend protenix --seeds 42,101
 ```
+
+GPU memory grows with the size of the complex. On a 48 GB GPU the examples up to `8gzr.yaml` (about 1,600 residues and nucleotides) run with Boltz-2; `7eoq.yaml` (about 3,400) and `8wlo.yaml` (about 4,300) run out of memory there and need a larger card.
 
 </details>
 
