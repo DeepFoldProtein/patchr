@@ -102,6 +102,6 @@ sequences:
       ccd: 'MN'
 
 templates:
-  - cif: examples/inpainting/1KX3.cif
+  - cif: 1KX3.cif
     chain_id: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W']
-    inpainting_metadata: examples/inpainting/1kx3_inpainting_metadata.json
+    inpainting_metadata: 1kx3_inpainting_metadata.json

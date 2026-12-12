@@ -101,6 +101,22 @@ def boltz_yaml_to_protenix_samples(yaml_path: str) -> list[dict[str, Any]]:
     return [sample]
 
 
+def _resolve_template_path(path: str, yaml_path: str) -> str:
+    """Resolve a template path given in an input YAML.
+
+    A relative path is looked up next to the YAML file first. If nothing is
+    there but the path exists relative to the working directory, that is used,
+    so a YAML written with repository-relative paths still loads.
+    """
+    if not path:
+        return path
+    p = Path(path).expanduser()
+    if p.parts and not p.is_absolute():
+        beside_yaml = Path(yaml_path).parent / p
+        p = beside_yaml if beside_yaml.exists() or not p.exists() else p
+    return str(p.resolve())
+
+
 def _normalize_id(raw_id) -> list[str]:
     """Normalize the ``id`` field from a YAML sequence entry to a list of strings.
 
@@ -214,7 +230,9 @@ def _convert_single(data: dict, yaml_path: str) -> dict[str, Any]:
     templates = data.get("templates", [])
     if templates:
         template = templates[0]
-        cif_path = template.get("cif", template.get("pdb", ""))
+        cif_path = _resolve_template_path(
+            template.get("cif", template.get("pdb", "")), yaml_path
+        )
 
         # Build chain_id_mapping: Protenix internal ID → YAML chain ID
         chain_id_mapping: dict[str, str] = {}
@@ -227,7 +245,9 @@ def _convert_single(data: dict, yaml_path: str) -> dict[str, Any]:
             "chain_id_mapping": chain_id_mapping,
         }
         if "inpainting_metadata" in template:
-            inpainting["metadata"] = template["inpainting_metadata"]
+            inpainting["metadata"] = _resolve_template_path(
+                template["inpainting_metadata"], yaml_path
+            )
 
         sample["inpainting"] = inpainting
 

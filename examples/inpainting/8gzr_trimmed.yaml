@@ -48,6 +48,6 @@ sequences:
       ccd: 'CDP'
 
 templates:
-  - cif: examples/inpainting/8GZR_trimmed.cif
+  - cif: 8GZR_trimmed.cif
     chain_id: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']
-    inpainting_metadata: examples/inpainting/8gzr_trimmed_inpainting_metadata.json
+    inpainting_metadata: 8gzr_trimmed_inpainting_metadata.json

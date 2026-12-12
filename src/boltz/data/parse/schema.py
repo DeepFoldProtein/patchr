@@ -673,6 +673,20 @@ def get_template_records_from_matching(
     return template_records
 
 
+def _resolve_template_path(path: str, schema_path: Optional[str]) -> str:
+    """Resolve a template path given in an input YAML.
+
+    A relative path is looked up next to the YAML file first. If nothing is
+    there but the path exists relative to the working directory, that is used,
+    so a YAML written with repository-relative paths still loads.
+    """
+    p = Path(path).expanduser()
+    if not p.is_absolute() and schema_path is not None:
+        beside_yaml = Path(schema_path).parent / p
+        p = beside_yaml if beside_yaml.exists() or not p.exists() else p
+    return str(p.resolve())
+
+
 def get_mol(ccd: str, mols: dict, moldir: str) -> Mol:
     """Get mol from CCD code.
 
@@ -1709,11 +1723,9 @@ def parse_boltz_schema(  # noqa: C901, PLR0915, PLR0912
             msg = "Template was not properly specified, missing CIF or PDB path!"
             raise ValueError(msg)
 
-        # Resolve relative paths against YAML file's directory (not cwd)
-        p = Path(path)
-        if not p.is_absolute() and schema_path is not None:
-            p = Path(schema_path).parent / p
-        path = str(p.resolve())
+        # Resolve relative paths against the YAML file's directory, falling back
+        # to the working directory (see _resolve_template_path).
+        path = _resolve_template_path(path, schema_path)
 
         if not pdb and template_cif_path_resolved is None:
             template_cif_path_resolved = path
@@ -1722,10 +1734,9 @@ def parse_boltz_schema(  # noqa: C901, PLR0915, PLR0912
         if inpainting_metadata_path_resolved is None:
             meta_path = template.get("inpainting_metadata", None)
             if meta_path is not None:
-                mp = Path(meta_path)
-                if not mp.is_absolute() and schema_path is not None:
-                    mp = Path(schema_path).parent / mp
-                inpainting_metadata_path_resolved = str(mp.resolve())
+                inpainting_metadata_path_resolved = _resolve_template_path(
+                    meta_path, schema_path
+                )
 
         template_id = Path(path).stem
         chain_ids = template.get("chain_id", None)

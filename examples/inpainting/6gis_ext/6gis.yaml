@@ -25,6 +25,6 @@ sequences:
       sequence: GATCGATCGATCGATCGATCCCCATCGTATGATCGATCGATCGATCGATC
 
 templates:
-  - cif: examples/inpainting/6gis_ext/6GIS.cif
+  - cif: 6GIS.cif
     chain_id: ['A', 'B', 'C', 'D', 'E']
-    inpainting_metadata: examples/inpainting/6gis_ext/6gis_inpainting_metadata.json
+    inpainting_metadata: 6gis_inpainting_metadata.json
