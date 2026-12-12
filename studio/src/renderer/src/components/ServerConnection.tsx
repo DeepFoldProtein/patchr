@@ -135,9 +135,7 @@ export function ServerConnection(): React.ReactElement {
       </div>
 
       {/* Always show setup guide when not connected */}
-      {connectionStatus !== "connected" && (
-        <ServerSetupGuide />
-      )}
+      {connectionStatus !== "connected" && <ServerSetupGuide />}
     </div>
   );
 }
