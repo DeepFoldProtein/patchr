@@ -73,15 +73,15 @@ PATCHR has completed **65,537 multimeric assemblies**, covering every PDB comple
 | Method / Configuration | C&#945; RMSD (&#8491;) | All-atom RMSD (&#8491;) |
 |---|:---:|:---:|
 | *All-atom models* | | |
-| **PATCHR** | **1.781** | **2.542** |
-| Boltz-2 baseline (no modification) | 11.187 | 11.932 |
-| &nbsp;&nbsp;+ template conditioning | 4.647 | 5.510 |
-| &nbsp;&nbsp;+ template conditioning + steering (threshold = 5.0 &#8491;) | 3.675 | 4.342 |
-| &nbsp;&nbsp;+ template conditioning + steering (threshold = 2.0 &#8491;) | 3.397 | 4.081 |
-| &nbsp;&nbsp;+ template conditioning + steering (threshold = 0.5 &#8491;) | 3.219 | 3.889 |
-| RFdiffusion2 <sup>&sect;</sup> | 9.188 | 10.199 |
+| **PATCHR** | **1.781 ± 2.802** | **2.542 ± 2.877** |
+| Boltz-2 baseline (no modification) | 11.187 ± 9.821 | 11.932 ± 9.572 |
+| &nbsp;&nbsp;+ template conditioning | 4.647 ± 7.510 | 5.510 ± 7.506 |
+| &nbsp;&nbsp;+ template conditioning + steering (threshold = 5.0 &#8491;) | 3.675 ± 6.359 | 4.342 ± 6.391 |
+| &nbsp;&nbsp;+ template conditioning + steering (threshold = 2.0 &#8491;) | 3.397 ± 6.160 | 4.081 ± 6.291 |
+| &nbsp;&nbsp;+ template conditioning + steering (threshold = 0.5 &#8491;) | 3.219 ± 5.802 | 3.889 ± 5.906 |
+| RFdiffusion2 <sup>&sect;</sup> | 9.188 ± 6.580 | 10.199 ± 6.300 |
 | *Backbone-only models* | | |
-| RFdiffusion | 2.043 | &mdash; |
+| RFdiffusion | 2.043 ± 2.691 | &mdash; |
 
 <sup>&sect;</sup> Flow-matching model; produces severely distorted structures, value reported for reference.
 
