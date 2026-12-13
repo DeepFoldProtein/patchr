@@ -87,12 +87,51 @@ PATCHR has completed **65,537 multimeric assemblies**, covering every PDB comple
 
 Each Boltz-2 ablation row adds one modification to the row above it. PATCHR keeps template conditioning but replaces steering with TCD and LRD.
 
+## System Requirements
+
+The PATCHR CLI requires Python 3.11 or 3.12. The default Boltz-2 workflow runs prediction on an NVIDIA GPU and final OpenMM minimization on the CPU. A single 24 GB RTX 4090 ran the 1TON demo. GPU memory use grows with input size. [Python dependencies](pyproject.toml)
+
+On first use, Boltz-2 downloads two checkpoints and the Chemical Component Dictionary (CCD) archive, totaling **6.20 GB**. The cache occupies **8.03 GB** with the CCD files unpacked. The default location is `~/.boltz/`. Set `BOLTZ_CACHE` to use another directory. The demo uses `boltz2_conf.ckpt` for structure prediction. [Tested Boltz-2 weights and CCD archive](https://huggingface.co/boltz-community/boltz-2/tree/6fdef46d763fee7fbb83ca5501ccceff43b85607)
+
+### Tested Environment
+
+| Component | 1TON CLI demo |
+|---|---|
+| PATCHR | 1.0.0, commit [`ef838cfe1798`](https://github.com/DeepFoldProtein/patchr/commit/ef838cfe17988416ae57ccdc031b2ccd400e1fbc) |
+| Operating system | Rocky Linux 9.6 (x86_64) |
+| GPU | NVIDIA GeForce RTX 4090, 24 GB, driver 595.45.04 |
+| Python | 3.11.15 |
+| PyTorch | 2.10.0+cu128 |
+| CUDA runtime | 12.8 |
+| cuDNN | 9.10.2 |
+| OpenMM | 8.6.1 |
+| Gemmi | 0.7.5 |
+
+PATCHR-Studio is available for Windows, macOS (Apple Silicon), and Linux and can connect to a remote inference server. The installation options below include macOS CLI instructions and Docker and Apptainer launchers for the server.
+
 ## Installation
 
 ```bash
 git clone https://github.com/DeepFoldProtein/patchr.git
 cd patchr && pip install -e .
 ```
+
+<details>
+<summary><b>Tested Linux install (CUDA 12.8)</b></summary>
+
+From the cloned repository, with Python 3.11 and `uv` installed:
+
+```bash
+uv venv --python 3.11 --seed .venv
+source .venv/bin/activate
+python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install 'torch==2.10.0+cu128' -e .
+python -m pip check
+```
+
+A clean install took **3 min 40 s** on the Ada cluster (AMD EPYC 7543, 1 Gbit/s network interface). Creating the environment took 1 s, installing CUDA-enabled PyTorch took 157 s, and installing PATCHR and its remaining dependencies took 62 s. The measurement started with the source and Python already installed and used no uv or pip download cache.
+
+</details>
 
 <details>
 <summary><b>Mac</b></summary>
@@ -127,19 +166,39 @@ sbatch scripts/slurm-run.sh
 
 ## Quick Start
 
-**1. Generate a template** from a PDB structure:
-
-```bash
-patchr template 1TON all
-```
-
-**2. Run inpainting:**
+Run the bundled 1TON demo from the repository root. The input YAML reads `1TON.cif` and `1ton_inpainting_metadata.json` from the same directory. [Example input](examples/inpainting/1ton.yaml)
 
 ```bash
 patchr predict examples/inpainting/1ton.yaml --out_dir results
 ```
 
-The first run downloads the Boltz-2 checkpoints and the CCD ligand library (about 6 GB in total) to `~/.boltz/`, which takes several minutes.
+### Demo Run Time
+
+| 1TON on one RTX 4090 | Elapsed time |
+|---|---:|
+| First run, empty model cache | **3 min 47 s** |
+| Repeat run, cached model files | **50 s** |
+
+Both times cover the full command through OpenMM minimization and file output. On the first run, downloads took 125 s (37 s for the CCD archive, 46 s for the structure checkpoint, 42 s for the affinity checkpoint). Unpacking the CCD took another 22 s. Each condition was measured once on the same Ada compute node with a 10 Gbit/s network interface.
+
+### Expected Output
+
+Open `results/patchr_results_1ton/predictions/1ton/1ton_model_0.cif` to inspect the reconstructed structure. The same directory contains:
+
+| File | Contents |
+|---|---|
+| `1ton_model_0.pdb` | The refined structure in PDB format |
+| `1ton_raw_0.cif` | Structure before OpenMM minimization |
+| `confidence_1ton_model_0.json` | Model confidence, including pTM, ipTM, and complex pLDDT |
+| `minimization_1ton_model_0.json` | Refinement status, clashes, and junction bond checks before and after minimization |
+
+In the tested run, the final CIF contained coordinates for the missing residues 80–86 of chain A (mmCIF `label_seq_id`). The minimization report recorded `status` as `minimized`, with zero `junction_bonds_off` and zero `junction_bonds_broken` after refinement.
+
+To generate a template from a PDB entry yourself:
+
+```bash
+patchr template 1TON all
+```
 
 <details>
 <summary><b>Template options</b></summary>
